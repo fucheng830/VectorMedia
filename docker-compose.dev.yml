@@ -1,0 +1,55 @@
+# 开发环境配置文件
+version: '3.8'
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg15
+    container_name: vectormedia_postgres_dev
+    environment:
+      POSTGRES_DB: vectormedia_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    ports:
+      ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - vectormedia_dev_network
+
+  minio:
+    image: minio/minio:latest
+    container_name: vectormedia_minio_dev
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    ports:
+      - "${MINIO_PORT:-9002}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_dev_data:/data
+    networks:
+      - vectormedia_dev_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: vectormedia_redis_dev
+    command: redis-server --appendonly yes --requirepass redis123
+    ports:
+          ports:
+      - "${REDIS_PORT:-6380}:6379"
+    volumes:
+      - redis_dev_data:/data
+    networks:
+      - vectormedia_dev_network
+
+volumes:
+  postgres_dev_data:
+  minio_dev_data:
+  redis_dev_data:
+
+networks:
+  vectormedia_dev_network:
+    driver: bridge

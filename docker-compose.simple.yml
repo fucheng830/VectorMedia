@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  postgres_dev:
+    image: pgvector/pgvector:pg15
+    container_name: vectormedia_postgres_dev
+    environment:
+      POSTGRES_DB: vectormedia_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    ports:
+      - "5433:5432"  # 使用5433避免与系统PostgreSQL冲突
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d
+    networks:
+      - vectormedia_dev_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  minio_dev:
+    image: minio/minio:latest
+    container_name: vectormedia_minio_dev
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    ports:
+      - "9002:9000"  # API端口，避免与可能的MinIO冲突
+      - "9001:9001"  # Console端口
+    volumes:
+      - minio_dev_data:/data
+    networks:
+      - vectormedia_dev_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  redis_dev:
+    image: redis:7-alpine
+    container_name: vectormedia_redis_dev
+    command: redis-server --requirepass redis123
+    ports:
+      - "6380:6379"  # 使用6380避免与系统Redis冲突
+    volumes:
+      - redis_dev_data:/data
+    networks:
+      - vectormedia_dev_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "redis123", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  postgres_dev_data:
+    driver: local
+  minio_dev_data:
+    driver: local
+  redis_dev_data:
+    driver: local
+
+networks:
+  vectormedia_dev_network:
+    driver: bridge
+    name: vectormedia_dev_network
